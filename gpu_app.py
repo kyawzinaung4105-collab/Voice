@@ -1,12 +1,11 @@
 import os
-from functools import lru_cache
-from pathlib import Path
 import tempfile
+from pathlib import Path
 
-import spaces
 import gradio as gr
 import numpy as np
 import soundfile as sf
+import spaces
 import torch
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -14,18 +13,17 @@ from gradio.data_classes import FileData
 from huggingface_hub import snapshot_download
 from qwen_tts import Qwen3TTSModel
 
-
-STATIC = Path(__file__).resolve().parent / "static"
+ROOT = Path(__file__).resolve().parent
+STATIC = ROOT / "static"
 MODEL_ID = "aungzaythant/Howard-0.6B"
 MODEL_REVISION = "e599d7f8fd1744dba6f2eb6a3a4a35bf4009620e"
 MAX_CHARACTERS = 1000
-MAX_CHUNK_CHARACTERS = 160
+MAX_CHUNK_CHARACTERS = 140
 MAX_CHUNKS = 16
+MAX_REFERENCE_BYTES = 15 * 1024 * 1024
+MAX_REFERENCE_SECONDS = 30
 SAMPLE_RATE = 24_000
-VOICE_FILES = {
-    "female": STATIC / "assets" / "voice-female.wav",
-    "male": STATIC / "assets" / "voice-male.wav",
-}
+TEMP_ROOT = Path(os.environ.get("GRADIO_TEMP_DIR") or (Path(tempfile.gettempdir()) / "gradio")).resolve()
 
 model_path = snapshot_download(
     MODEL_ID,
@@ -48,7 +46,7 @@ model = Qwen3TTSModel.from_pretrained(
     attn_implementation="sdpa",
 )
 
-app = gr.Server(title="Howard 0.6B")
+app = gr.Server(title="Voice")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 demo = app
 
@@ -58,27 +56,26 @@ async def homepage():
     return FileResponse(STATIC / "index.html")
 
 
-def gpu_duration(chunks, voice):
+def gpu_duration(chunks, reference_audio_path, reference_text):
     return min(90, 45 + sum(map(len, chunks)) // 20)
 
 
-@lru_cache(maxsize=len(VOICE_FILES))
-def preset_prompt(voice):
-    reference, sample_rate = sf.read(VOICE_FILES[voice], dtype="float32")
-    return model.create_voice_clone_prompt(
-        ref_audio=(reference, sample_rate),
-        x_vector_only_mode=True,
-    )
-
-
 @spaces.GPU(duration=gpu_duration)
-def generate_on_gpu(chunks, voice):
+def generate_on_gpu(chunks, reference_audio_path, reference_text):
+    reference, reference_rate = sf.read(reference_audio_path, dtype="float32")
+    if reference.ndim == 2:
+        reference = reference.mean(axis=1)
+    prompt = model.create_voice_clone_prompt(
+        ref_audio=(reference, reference_rate),
+        ref_text=reference_text.strip(),
+        x_vector_only_mode=False,
+    )
     with torch.inference_mode():
         torch.manual_seed(42)
         return model.generate_voice_clone(
             text=chunks,
             language="Auto",
-            voice_clone_prompt=preset_prompt(voice),
+            voice_clone_prompt=prompt,
             non_streaming_mode=True,
             max_new_tokens=340,
             temperature=0.65,
@@ -87,46 +84,76 @@ def generate_on_gpu(chunks, voice):
         )
 
 
+def cleanup_upload(path: Path) -> None:
+    """Remove only temporary uploads created under Gradio's temporary directory."""
+    try:
+        resolved = path.resolve()
+        resolved.relative_to(TEMP_ROOT)
+        resolved.unlink(missing_ok=True)
+    except (OSError, ValueError):
+        pass
+
+
 @app.api(name="generate", concurrency_limit=1, time_limit=120)
-def generate(chunks: list[str], voice: str) -> FileData:
-    """Synthesize a list of text sections using a preset reference voice."""
+def generate(chunks: list[str], reference_audio: FileData, reference_text: str) -> FileData:
+    """Create speech using an uploaded reference voice and its transcript."""
     if not isinstance(chunks, list) or not 1 <= len(chunks) <= MAX_CHUNKS:
-        raise gr.Error("Enter text to speak.")
+        raise gr.Error("ဖတ်စေလိုသော စာသားကို ထည့်ပါ။")
     if any(not isinstance(chunk, str) for chunk in chunks):
-        raise gr.Error("Enter valid text.")
+        raise gr.Error("စာသားပုံစံ မမှန်ပါ။")
     chunks = [chunk.strip() for chunk in chunks]
     if not all(chunks):
-        raise gr.Error("Enter text in each section.")
+        raise gr.Error("စာသားအပိုင်းတိုင်းကို ဖြည့်ပါ။")
     if sum(map(len, chunks)) > MAX_CHARACTERS:
-        raise gr.Error(f"Enter {MAX_CHARACTERS} characters or fewer.")
+        raise gr.Error(f"စာလုံးရေ {MAX_CHARACTERS} ထက် မကျော်ရပါ။")
     if any(len(chunk) > MAX_CHUNK_CHARACTERS for chunk in chunks):
-        raise gr.Error(f"Split text into sections of {MAX_CHUNK_CHARACTERS} characters or fewer.")
+        raise gr.Error(f"စာသားတစ်ပိုင်းလျှင် {MAX_CHUNK_CHARACTERS} လုံးထက် မကျော်ရပါ။")
     if any("\x00" in chunk or any(0xD800 <= ord(char) <= 0xDFFF for char in chunk) for chunk in chunks):
-        raise gr.Error("Enter valid Unicode text.")
-    if not isinstance(voice, str) or voice not in VOICE_FILES:
-        raise gr.Error("Select one of the preset voices.")
+        raise gr.Error("မမှန်ကန်သော အက္ခရာ ပါဝင်နေပါသည်။")
+    if not isinstance(reference_text, str) or not reference_text.strip():
+        raise gr.Error("အသံနမူနာထဲတွင် ပြောထားသော စာသားကို ရေးထည့်ပါ။")
+    if len(reference_text.strip()) > 1000:
+        raise gr.Error("အသံနမူနာ၏ စာသားသည် စာလုံးရေ ၁၀၀၀ ထက် မကျော်ရပါ။")
+    if not isinstance(reference_audio, FileData) or not reference_audio.path:
+        raise gr.Error("ကိုယ့်အသံ WAV ဖိုင်ကို ရွေးတင်ပါ။")
 
-    wavs, sample_rate = generate_on_gpu(chunks, voice)
-    if sample_rate != SAMPLE_RATE or len(wavs) != len(chunks):
-        raise gr.Error("Howard could not finish the audio. Please try again.")
-    if any(wav.ndim != 1 or not wav.size or not np.isfinite(wav).all() for wav in wavs):
-        raise gr.Error("Howard could not finish the audio. Please try again.")
-    pause = np.zeros(SAMPLE_RATE // 6, dtype=np.float32)
-    clips = [wavs[0]]
-    for wav in wavs[1:]:
-        clips.extend((pause, wav))
-    audio = np.concatenate(clips)
-
-    output_dir = Path(os.environ.get("GRADIO_TEMP_DIR") or Path(tempfile.gettempdir()) / "gradio")
-    output_dir.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=output_dir, suffix=".wav", delete=False) as file:
-        output = Path(file.name)
+    audio_path = Path(reference_audio.path)
     try:
-        sf.write(output, audio, sample_rate, subtype="PCM_16")
-    except Exception:
-        output.unlink(missing_ok=True)
-        raise
-    return FileData(path=str(output), orig_name="howard-speech.wav", mime_type="audio/wav")
+        if audio_path.suffix.lower() != ".wav":
+            raise gr.Error("WAV အသံဖိုင်ကိုသာ တင်ပေးပါ။")
+        if not audio_path.is_file() or audio_path.stat().st_size > MAX_REFERENCE_BYTES:
+            raise gr.Error("အသံဖိုင် မရှိပါ သို့မဟုတ် ၁၅ မီဂါဘိုက်ထက် ကြီးနေပါသည်။")
+        try:
+            info = sf.info(str(audio_path))
+        except Exception as exc:
+            raise gr.Error("WAV ဖိုင်ကို ဖတ်မရပါ။ ဖိုင်ကို ပြန်စစ်ပါ။") from exc
+        if info.duration < 2 or info.duration > MAX_REFERENCE_SECONDS:
+            raise gr.Error("အသံနမူနာသည် ၂ စက္ကန့်မှ ၃၀ စက္ကန့်အတွင်း ဖြစ်ရပါမည်။")
+
+        wavs, sample_rate = generate_on_gpu(chunks, str(audio_path), reference_text.strip())
+        if sample_rate != SAMPLE_RATE or len(wavs) != len(chunks):
+            raise gr.Error("အသံဖန်တီးမှု မအောင်မြင်ပါ။ ထပ်စမ်းကြည့်ပါ။")
+        if any(wav.ndim != 1 or not wav.size or not np.isfinite(wav).all() for wav in wavs):
+            raise gr.Error("အသံဖန်တီးမှု မအောင်မြင်ပါ။ ထပ်စမ်းကြည့်ပါ။")
+
+        pause = np.zeros(SAMPLE_RATE // 6, dtype=np.float32)
+        clips = [wavs[0]]
+        for wav in wavs[1:]:
+            clips.extend((pause, wav))
+        audio = np.concatenate(clips)
+
+        output_dir = Path(os.environ.get("GRADIO_TEMP_DIR") or (Path(tempfile.gettempdir()) / "gradio"))
+        output_dir.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=output_dir, suffix=".wav", delete=False) as file:
+            output = Path(file.name)
+        try:
+            sf.write(output, audio, sample_rate, subtype="PCM_16")
+        except Exception:
+            output.unlink(missing_ok=True)
+            raise
+        return FileData(path=str(output), orig_name="voice-speech.wav", mime_type="audio/wav")
+    finally:
+        cleanup_upload(audio_path)
 
 
 if __name__ == "__main__":

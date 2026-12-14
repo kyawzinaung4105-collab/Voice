@@ -1,0 +1,159 @@
+import { Client } from "./vendor/gradio/browser.js";
+import { splitPassage } from "./passage.js";
+
+const maxCharacters = 1000;
+const maxChunkCharacters = 140;
+const form = document.querySelector("#speech-form");
+const input = document.querySelector("#speech-text");
+const counter = document.querySelector("#character-count");
+const generateButton = document.querySelector("#generate");
+const status = document.querySelector("#status");
+const result = document.querySelector("#result");
+const audio = document.querySelector("#audio");
+const download = document.querySelector("#download");
+const referenceAudioInput = document.querySelector("#reference-audio");
+const referenceTextInput = document.querySelector("#reference-text");
+const voicePreview = document.querySelector("#voice-preview");
+
+let busy = false;
+let audioUrl;
+let previewUrl;
+let connection;
+
+function showStatus(message, isError = false) {
+  status.textContent = message;
+  status.classList.toggle("error", isError);
+}
+
+function updateControls() {
+  const length = Array.from(input.value).length;
+  const tooLong = length > maxCharacters;
+  counter.textContent = `${length} / ${maxCharacters}`;
+  counter.classList.toggle("over-limit", tooLong);
+  input.setAttribute("aria-invalid", String(tooLong));
+  generateButton.disabled = busy || tooLong || input.value.trim().length === 0;
+  input.readOnly = busy;
+  referenceAudioInput.disabled = busy;
+  referenceTextInput.readOnly = busy;
+}
+
+function clearAudio() {
+  if (audioUrl) {
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+    download.removeAttribute("href");
+    URL.revokeObjectURL(audioUrl);
+    audioUrl = undefined;
+  }
+  result.hidden = true;
+}
+
+function onInputChange() {
+  showStatus("");
+  clearAudio();
+  updateControls();
+}
+
+function getClient() {
+  connection ??= Client.connect(location.origin).catch((error) => {
+    connection = undefined;
+    throw error;
+  });
+  return connection;
+}
+
+async function generateSpeech(chunks, referenceAudio, referenceText) {
+  const client = await getClient();
+  const job = client.submit("/generate", {
+    chunks,
+    reference_audio: referenceAudio,
+    reference_text: referenceText.trim(),
+  });
+  for await (const message of job) {
+    if (message.type === "status" && message.stage === "error") {
+      throw new Error(message.message || "အသံဖန်တီးမရပါ။ ထပ်စမ်းကြည့်ပါ။");
+    }
+    if (message.type === "status" && message.stage === "generating") {
+      showStatus("အသံဖန်တီးနေပါတယ်…");
+    }
+    if (message.type === "data") {
+      const file = message.data[0];
+      if (!file?.url) break;
+      const url = new URL(file.url, location.origin);
+      const response = await fetch(url.pathname + url.search, { cache: "no-store" });
+      if (!response.ok) throw new Error("အသံဖိုင်ကို ဖွင့်မရပါ။ ထပ်စမ်းကြည့်ပါ။");
+      const wav = await response.arrayBuffer();
+      const header = new DataView(wav);
+      if (header.byteLength > 44 && header.getUint32(0) === 0x52494646 && header.getUint32(8) === 0x57415645) {
+        return new Blob([wav], { type: "audio/wav" });
+      }
+      break;
+    }
+  }
+  throw new Error("အသံဖိုင် မရရှိပါ။ ထပ်စမ်းကြည့်ပါ။");
+}
+
+input.addEventListener("input", onInputChange);
+referenceTextInput.addEventListener("input", onInputChange);
+referenceAudioInput.addEventListener("change", () => {
+  showStatus("");
+  clearAudio();
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  const file = referenceAudioInput.files?.[0];
+  previewUrl = file ? URL.createObjectURL(file) : undefined;
+  if (previewUrl) {
+    voicePreview.src = previewUrl;
+    voicePreview.hidden = false;
+  } else {
+    voicePreview.removeAttribute("src");
+    voicePreview.hidden = true;
+  }
+  updateControls();
+});
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (generateButton.disabled) return;
+  const referenceAudio = referenceAudioInput.files?.[0];
+  const referenceText = referenceTextInput.value.trim();
+  if (!referenceAudio) {
+    showStatus("ကိုယ့်အသံ WAV ဖိုင်ကို ရွေးပေးပါ။", true);
+    return;
+  }
+  if (!referenceAudio.name.toLowerCase().endsWith(".wav")) {
+    showStatus("WAV အသံဖိုင်ကို ရွေးပေးပါ။", true);
+    return;
+  }
+  if (referenceAudio.size > 15 * 1024 * 1024) {
+    showStatus("အသံဖိုင်အရွယ်အစား ၁၅ မီဂါဘိုက်ထက် မကြီးရပါ။", true);
+    return;
+  }
+  if (!referenceText) {
+    showStatus("အသံဖိုင်ထဲမှာ ပြောထားတဲ့ စာသားကို ရေးပေးပါ။", true);
+    return;
+  }
+
+  busy = true;
+  updateControls();
+  clearAudio();
+  voicePreview.pause();
+  showStatus("အသံဖိုင်ကို တင်နေပါတယ်…");
+
+  try {
+    const chunks = splitPassage(input.value.trim(), maxChunkCharacters).map((chunk) => chunk.trim()).filter(Boolean);
+    const speech = await generateSpeech(chunks, referenceAudio, referenceText);
+    audioUrl = URL.createObjectURL(speech);
+    audio.src = audioUrl;
+    download.href = audioUrl;
+    result.hidden = false;
+    showStatus("အသံဖိုင် အသင့်ဖြစ်ပါပြီ။");
+  } catch (error) {
+    showStatus(error instanceof TypeError ? "ဆာဗာကို ဆက်သွယ်မရပါ။ ထပ်ကြိုးစားပါ။" : error.message, true);
+  } finally {
+    busy = false;
+    updateControls();
+  }
+});
+
+updateControls();

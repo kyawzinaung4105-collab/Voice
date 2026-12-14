@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="my">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f4ed">
+  <title>Voice — မြန်မာအသံဖန်တီးစက်</title>
+  <link rel="icon" href="/static/assets/howard-logo-card.png" type="image/png">
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <img class="logo" src="/static/assets/howard-logo-card.png" width="72" height="72" alt="">
+      <a class="model-link" href="https://huggingface.co/aungzaythant/Howard-0.6B" target="_blank" rel="noopener noreferrer">အသုံးပြုထားသော မော်ဒယ်</a>
+    </header>
+
+    <div class="intro">
+      <h1>Voice</h1>
+      <p>ကိုယ့်အသံနမူနာကို အသုံးပြုပြီး မြန်မာစာကို အသံထွက်ဖတ်ပါ။</p>
+    </div>
+
+    <form class="studio" id="speech-form">
+      <div class="editor-heading">
+        <label for="speech-text">အသံထွက်ဖတ်စေလိုသော စာသား</label>
+        <span id="character-count">0 / 1000</span>
+      </div>
+      <textarea id="speech-text" aria-describedby="character-count" lang="my" rows="5" spellcheck="false" placeholder="အသံထွက်ဖတ်စေလိုတဲ့ မြန်မာစာကို ဒီမှာ ရေးပါ။"></textarea>
+
+      <section class="voice-upload" aria-labelledby="voice-heading">
+        <h2 id="voice-heading">ကိုယ့်အသံနမူနာ</h2>
+        <p class="help">၂ စက္ကန့်မှ ၃၀ စက္ကန့်အတွင်းရှိတဲ့ WAV ဖိုင်ကို တင်ပါ။ အသံရှင်းပြီး တစ်ယောက်တည်း ပြောထားတဲ့အသံ ဖြစ်သင့်ပါတယ်။</p>
+        <label class="field-label" for="reference-audio">အသံဖိုင်</label>
+        <input id="reference-audio" type="file" accept=".wav,audio/wav,audio/x-wav" required>
+        <audio id="voice-preview" controls preload="metadata" hidden aria-label="ကိုယ့်အသံကို နားထောင်ရန်"></audio>
+
+        <label class="field-label transcript-label" for="reference-text">အသံဖိုင်ထဲမှာ ပြောထားတဲ့ စာသား</label>
+        <textarea id="reference-text" class="transcript" lang="my" rows="3" spellcheck="false" placeholder="အသံဖိုင်ထဲမှာ အတိအကျ ပြောထားတဲ့စာကို ရေးပါ။"></textarea>
+        <p class="privacy-note">တင်လိုက်တဲ့ အသံဖိုင်ကို အသံဖန်တီးရာမှာ ယာယီအသုံးပြုပြီး ဖျက်ပစ်ပါမယ်။</p>
+      </section>
+
+      <div class="actions">
+        <button class="generate" type="submit" id="generate">အသံဖန်တီးမယ်</button>
+        <p id="status" role="status" aria-live="polite"></p>
+      </div>
+
+      <section class="result" id="result" aria-labelledby="result-label" hidden>
+        <h2 id="result-label">ဖန်တီးပြီးသော အသံ</h2>
+        <div class="audio-row">
+          <audio id="audio" controls preload="metadata" aria-labelledby="result-label"></audio>
+          <a id="download" download="voice-speech.wav">WAV ဖိုင်ကို ဒေါင်းလုဒ်လုပ်မယ်</a>
+        </div>
+      </section>
+    </form>
+    <p class="credit">Howard 0.6B မော်ဒယ်ကို အသုံးပြုထားပါတယ်။ ဖန်တီးထားတဲ့အသံဟာ AI အသံဖြစ်ပါတယ်။</p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,72 @@
+@font-face {
+  font-family: "Noto Sans Myanmar";
+  src: url("./assets/myanmar.woff") format("woff");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --paper: #f6f4ed;
+  --surface: #fffefa;
+  --ink: #24221e;
+  --muted: #65625c;
+  --line: #dfdcd5;
+  --accent: #31261b;
+  --error: #a22b21;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.7 "Noto Sans Myanmar", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+button, textarea, input, a { font: inherit; }
+button, a { touch-action: manipulation; }
+:focus-visible { outline: 2px solid #875528; outline-offset: 3px; }
+main { max-width: 850px; margin: 0 auto; padding: 34px clamp(16px, 5vw, 52px) 48px; }
+.masthead { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.logo { display: block; border-radius: 18px; width: 72px; height: 72px; }
+.model-link, .audio-row a { color: var(--ink); font-size: 14px; font-weight: 650; text-underline-offset: 4px; }
+.model-link { border: 1px solid var(--line); border-radius: 9px; padding: 9px 13px; text-decoration: none; }
+.model-link:hover { background: var(--surface); }
+.intro { margin-block: 28px; }
+h1 { margin: 0; font-size: clamp(38px, 8vw, 68px); font-weight: 760; line-height: 1.25; letter-spacing: -.04em; }
+.intro p { margin: 10px 0 0; color: var(--muted); font-size: clamp(15px, 2.6vw, 18px); }
+.studio { padding: clamp(16px, 4vw, 28px); background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 8px 25px #4436260a; }
+.editor-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 9px; }
+label, .result h2, .voice-upload h2 { font-weight: 680; }
+#character-count { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#character-count.over-limit, #status.error { color: var(--error); }
+textarea { display: block; width: 100%; min-height: 120px; padding: 12px 14px; resize: vertical; border: 1px solid #cfcbc1; border-radius: 11px; background: #faf9f5; color: var(--ink); font-family: "Noto Sans Myanmar", system-ui, sans-serif; font-size: 17px; line-height: 2; }
+textarea[aria-invalid="true"] { border-color: var(--error); }
+.voice-upload { margin-top: 25px; padding-top: 20px; border-top: 1px solid var(--line); }
+.voice-upload h2 { margin: 0; font-size: 18px; }
+.help, .privacy-note, .credit { color: var(--muted); font-size: 13px; }
+.help { margin: 5px 0 14px; }
+.field-label { display: block; margin: 14px 0 7px; font-size: 14px; }
+input[type="file"] { display: block; width: 100%; padding: 10px; border: 1px dashed #bdb8ad; border-radius: 10px; background: #faf9f5; color: var(--ink); font-size: 14px; }
+input[type="file"]::file-selector-button { margin-inline-end: 10px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; background: white; cursor: pointer; }
+#voice-preview { width: 100%; margin-top: 12px; }
+.transcript { min-height: 82px; font-size: 15px; }
+.privacy-note { margin: 8px 0 0; }
+.actions, .audio-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.actions { margin-top: 24px; gap: 10px 14px; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .55; }
+.generate { padding: 11px 17px; border: 1px solid transparent; border-radius: 9px; background: var(--accent); color: white; font-weight: 660; }
+.generate:hover:enabled { background: #503a26; }
+#status { margin: 0; color: var(--muted); font-size: 14px; }
+#status:empty { display: none; }
+.result { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+.result h2 { margin: 0 0 7px; font-size: 16px; }
+.audio-row { gap: 12px 18px; }
+audio { display: block; flex: 1 1 260px; min-width: 0; max-width: 100%; }
+.credit { margin: 16px 4px 0; }
+@media (max-width: 410px) {
+  main { padding-top: 20px; }
+  .logo { width: 60px; height: 60px; border-radius: 15px; }
+  .intro { margin-block: 24px 20px; }
+}

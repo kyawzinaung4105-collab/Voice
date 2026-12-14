@@ -1,8 +1,6 @@
 ---
-title: Howard 0.6B
-emoji: 🔊
-colorFrom: green
-colorTo: gray
+title: Voice
+description: ကိုယ့်အသံနမူနာကို အသုံးပြုပြီး မြန်မာစာကို အသံဖတ်ပေးသော စမ်းသပ်အက်ပ်
 sdk: gradio
 sdk_version: "6.15.0"
 python_version: "3.12.12"
@@ -10,15 +8,34 @@ app_file: gpu_app.py
 license: apache-2.0
 models:
   - aungzaythant/Howard-0.6B
-short_description: Burmese text-to-speech with English code-switching
 ---
 
-# Howard 0.6B
+# Voice — မြန်မာအသံဖန်တီးစက်
 
-Enter up to 1,000 characters of Burmese or Burmese mixed with English. Preview a female or male reference voice, then generate speech and download one WAV.
+ဒီစီမံကိန်းက Howard 0.6B ကို အသုံးပြုပြီး မြန်မာစာနဲ့ မြန်မာ၊ အင်္ဂလိပ် ရောထားတဲ့ စာသားတွေကို အသံထွက်ဖတ်ပေးပါတယ်။ အသုံးပြုသူက ကိုယ့်အသံ WAV ဖိုင်ကို တင်ပြီး၊ အဲဒီအသံထဲမှာ ပြောထားတဲ့ စာသားကိုပါ ရေးထည့်ရပါတယ်။ ပြီးရင် ဖတ်စေလိုတဲ့ စာသားကို အဲဒီအသံပုံစံနဲ့ ဖတ်ပေးပြီး WAV ဖိုင်အဖြစ် ထုတ်ပေးပါတယ်။
 
-The Space runs the [Howard BF16 checkpoint](https://huggingface.co/aungzaythant/Howard-0.6B) on [Hugging Face ZeroGPU](https://huggingface.co/docs/hub/spaces-zerogpu). Long passages are split at sentence, clause, or word boundaries and returned as one 24 kHz mono audio file.
+## ကိုယ့်ကွန်ပျူတာမှာ စမ်းသပ်ရန်
 
-## Voice references
+Python 3.12 နဲ့ NVIDIA GPU/CUDA ပါတဲ့ ကွန်ပျူတာလိုအပ်ပါတယ်။ လက်ရှိကုဒ်မှာ `device_map="cuda"` နဲ့ Hugging Face ZeroGPU အတွက် `spaces.GPU` ကို အသုံးပြုထားတဲ့အတွက် GPU မပါတဲ့ကွန်ပျူတာမှာ တိုက်ရိုက် မလည်ပတ်နိုင်ပါ။
 
-The male preset uses the reference published with the Howard model. The female preset uses Wasa, a synthetic voice from Thant Zin Phyo’s [Burmese Daily Dialogue Corpus](https://huggingface.co/datasets/thantzinphyo/Burmese-Daily-Dialogue-Corpus), train sample 6763, resampled to 24 kHz mono under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+```bash
+python -m venv .venv
+# Windows: .venv\\Scripts\\activate
+# macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python gpu_app.py
+```
+
+ပထမအကြိမ်ဖွင့်တဲ့အခါ Howard မော်ဒယ်ကို Hugging Face ကနေ ဒေါင်းလုဒ်လုပ်ပါမယ်။
+
+## အသံနမူနာ တင်ခြင်း
+
+- WAV ဖိုင်ကိုသာ လက်ခံပါတယ်။ ၂ စက္ကန့်မှ ၃၀ စက္ကန့်အတွင်းရှိပြီး အသံရှင်းတဲ့ ဖိုင်ကို ရွေးပါ။
+- အသံဖိုင်ထဲမှာ ပြောထားတဲ့စကားကို အတိအကျ ရေးထည့်ပါ။ အသံနဲ့စာသား မကိုက်ညီရင် ထွက်လာတဲ့အသံ အရည်အသွေး ကျနိုင်ပါတယ်။
+- ကိုယ့်အသံ ဒါမှမဟုတ် ခွင့်ပြုချက်ရထားတဲ့ အသံကိုသာ အသုံးပြုပါ။
+- တင်လိုက်တဲ့အသံကို အသံဖန်တီးရာမှာ ယာယီအသုံးပြုပြီး ဖျက်ပစ်ဖို့ စီစဉ်ထားပါတယ်။ သို့သော် အမှန်တကယ် ဖျက်ပစ်နိုင်မှုက အက်ပ်ကို တင်ထားတဲ့ဆာဗာရဲ့ ယာယီဖိုင်ထိန်းသိမ်းပုံပေါ်လည်း မူတည်ပါတယ်။
+- တစ်စုံတစ်ယောက်က တကယ်ပြောထားတဲ့အသံလို့ ထင်မှားနိုင်တဲ့အခါ AI နဲ့ ဖန်တီးထားတာဖြစ်ကြောင်း ဖော်ပြပါ။
+
+## လိုင်စင်နဲ့ မူရင်းအရင်းအမြစ်
+
+ဒီအက်ပ်နဲ့ Howard 0.6B မော်ဒယ်ကို Apache 2.0 လိုင်စင်အောက်မှာ ထုတ်ဝေထားပါတယ်။ ပြန်လည်ဖြန့်ချိတဲ့အခါ `LICENSE`, `NOTICE`, `UPSTREAM-LICENSE.txt` ဖိုင်တွေကို ထည့်သွင်းထားပါ။ မူရင်း Qwen ပစ္စည်းတွေအတွက် သက်ဆိုင်ရာ မူရင်းလိုင်စင်ကလည်း အကျုံးဝင်ပါတယ်။ မော်ဒယ်အရင်းအမြစ် — [Howard 0.6B](https://huggingface.co/aungzaythant/Howard-0.6B).
