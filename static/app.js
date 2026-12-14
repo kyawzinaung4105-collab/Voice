@@ -79,8 +79,14 @@ async function generateSpeech(chunks, referenceAudio, referenceText) {
     }
     if (message.type === "data") {
       const file = message.data[0];
-      if (!file?.url) break;
-      const url = new URL(file.url, location.origin);
+      const filePath = typeof file === "string" ? file : file?.path;
+      let fileUrl = typeof file === "object" && file?.url ? file.url : "";
+      if (!fileUrl && filePath) {
+        const encodedPath = filePath.split("/").map(encodeURIComponent).join("/");
+        fileUrl = `/gradio_api/file=${encodedPath}`;
+      }
+      if (!fileUrl) break;
+      const url = new URL(fileUrl, location.origin);
       const response = await fetch(url.pathname + url.search, { cache: "no-store" });
       if (!response.ok) throw new Error("Could not load the audio file. Please try again.");
       const wav = await response.arrayBuffer();
