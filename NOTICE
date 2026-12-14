@@ -1,0 +1,23 @@
+Howard 0.6B
+Copyright (c) 2026 Aung Zay Thant — Howard adaptations and documentation.
+
+Base model: Qwen/Qwen3-TTS-12Hz-0.6B-Base
+https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base
+Qwen3-TTS: https://github.com/QwenLM/Qwen3-TTS
+Upstream copyright: Alibaba Cloud.
+Upstream license: Apache License 2.0 (UPSTREAM-LICENSE.txt).
+
+Modification notice: model.safetensors contains Howard adaptations for Burmese
+and Burmese-English speech. The mlx/ and gguf/ folders hold 8-bit MLX and GGUF
+conversions of the same checkpoint. Release documentation was added. The Howard
+adaptations are licensed under the Apache License, Version 2.0 (LICENSE);
+upstream rights remain intact. No upstream endorsement is implied.
+
+The GGUF conversions were made with qwentts.cpp
+(https://github.com/ServeurpersoCom/qwentts.cpp, revision
+2edb35f87b709a070b2d5379f77e5c52a1daa585). gguf/nonstreaming-icl.patch is a
+patch to that project and is provided under that project's license.
+
+The film in assets/ opens with a short scene from The Big Bang Theory; that
+footage belongs to its rights holders and is not licensed here. Third-party
+image, footage, voice or likeness rights are not granted by the model license.
