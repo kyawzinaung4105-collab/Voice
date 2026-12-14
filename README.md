@@ -1,6 +1,6 @@
 ---
 title: Voice
-description: ကိုယ့်အသံနမူနာကို အသုံးပြုပြီး မြန်မာစာကို အသံဖတ်ပေးသော စမ်းသပ်အက်ပ်
+description: Burmese text-to-speech with your own voice recording
 sdk: gradio
 sdk_version: "6.15.0"
 python_version: "3.12.12"
@@ -10,32 +10,32 @@ models:
   - aungzaythant/Howard-0.6B
 ---
 
-# Voice — မြန်မာအသံဖန်တီးစက်
+# Voice — Burmese Text-to-Speech
 
-ဒီစီမံကိန်းက Howard 0.6B ကို အသုံးပြုပြီး မြန်မာစာနဲ့ မြန်မာ၊ အင်္ဂလိပ် ရောထားတဲ့ စာသားတွေကို အသံထွက်ဖတ်ပေးပါတယ်။ အသုံးပြုသူက ကိုယ့်အသံ WAV ဖိုင်ကို တင်ပြီး၊ အဲဒီအသံထဲမှာ ပြောထားတဲ့ စာသားကိုပါ ရေးထည့်ရပါတယ်။ ပြီးရင် ဖတ်စေလိုတဲ့ စာသားကို အဲဒီအသံပုံစံနဲ့ ဖတ်ပေးပြီး WAV ဖိုင်အဖြစ် ထုတ်ပေးပါတယ်။
+Voice uses Howard 0.6B to read Burmese text, including Burmese-English mixed text. Upload a WAV recording of your own voice and provide the exact words spoken in that recording. The app then reads your text in a voice based on that reference and returns a WAV file.
 
-## ကိုယ့်ကွန်ပျူတာမှာ စမ်းသပ်ရန်
+## Run locally
 
-Python 3.12 နဲ့ NVIDIA GPU/CUDA ပါတဲ့ ကွန်ပျူတာလိုအပ်ပါတယ်။ လက်ရှိကုဒ်မှာ `device_map="cuda"` နဲ့ Hugging Face ZeroGPU အတွက် `spaces.GPU` ကို အသုံးပြုထားတဲ့အတွက် GPU မပါတဲ့ကွန်ပျူတာမှာ တိုက်ရိုက် မလည်ပတ်နိုင်ပါ။
+Python 3.12 and an NVIDIA GPU with CUDA are required. The current app uses `device_map="cuda"` and Hugging Face ZeroGPU through `spaces.GPU`, so it will not run as-is on a CPU-only computer.
 
 ```bash
 python -m venv .venv
-# Windows: .venv\\Scripts\\activate
+# Windows: .venv\Scripts\activate
 # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 python gpu_app.py
 ```
 
-ပထမအကြိမ်ဖွင့်တဲ့အခါ Howard မော်ဒယ်ကို Hugging Face ကနေ ဒေါင်းလုဒ်လုပ်ပါမယ်။
+On first launch, the Howard model is downloaded from Hugging Face.
 
-## အသံနမူနာ တင်ခြင်း
+## Uploading a voice reference
 
-- WAV ဖိုင်ကိုသာ လက်ခံပါတယ်။ ၂ စက္ကန့်မှ ၃၀ စက္ကန့်အတွင်းရှိပြီး အသံရှင်းတဲ့ ဖိုင်ကို ရွေးပါ။
-- အသံဖိုင်ထဲမှာ ပြောထားတဲ့စကားကို အတိအကျ ရေးထည့်ပါ။ အသံနဲ့စာသား မကိုက်ညီရင် ထွက်လာတဲ့အသံ အရည်အသွေး ကျနိုင်ပါတယ်။
-- ကိုယ့်အသံ ဒါမှမဟုတ် ခွင့်ပြုချက်ရထားတဲ့ အသံကိုသာ အသုံးပြုပါ။
-- တင်လိုက်တဲ့အသံကို အသံဖန်တီးရာမှာ ယာယီအသုံးပြုပြီး ဖျက်ပစ်ဖို့ စီစဉ်ထားပါတယ်။ သို့သော် အမှန်တကယ် ဖျက်ပစ်နိုင်မှုက အက်ပ်ကို တင်ထားတဲ့ဆာဗာရဲ့ ယာယီဖိုင်ထိန်းသိမ်းပုံပေါ်လည်း မူတည်ပါတယ်။
-- တစ်စုံတစ်ယောက်က တကယ်ပြောထားတဲ့အသံလို့ ထင်မှားနိုင်တဲ့အခါ AI နဲ့ ဖန်တီးထားတာဖြစ်ကြောင်း ဖော်ပြပါ။
+- WAV files only; use a clear recording between 2 and 30 seconds.
+- Enter the exact words spoken in the recording. A mismatch can reduce speech quality.
+- Use your own voice or a voice for which you have explicit permission.
+- Uploaded recordings are used temporarily for synthesis and are removed from Gradio's temporary upload directory when possible. Actual retention also depends on the hosting environment.
+- Disclose that generated speech is AI-generated when listeners could mistake it for a real recording.
 
-## လိုင်စင်နဲ့ မူရင်းအရင်းအမြစ်
+## License and attribution
 
-ဒီအက်ပ်နဲ့ Howard 0.6B မော်ဒယ်ကို Apache 2.0 လိုင်စင်အောက်မှာ ထုတ်ဝေထားပါတယ်။ ပြန်လည်ဖြန့်ချိတဲ့အခါ `LICENSE`, `NOTICE`, `UPSTREAM-LICENSE.txt` ဖိုင်တွေကို ထည့်သွင်းထားပါ။ မူရင်း Qwen ပစ္စည်းတွေအတွက် သက်ဆိုင်ရာ မူရင်းလိုင်စင်ကလည်း အကျုံးဝင်ပါတယ်။ မော်ဒယ်အရင်းအမြစ် — [Howard 0.6B](https://huggingface.co/aungzaythant/Howard-0.6B).
+The app and Howard 0.6B are distributed under Apache License 2.0. Include `LICENSE`, `NOTICE`, and `UPSTREAM-LICENSE.txt` when redistributing. Upstream Qwen materials remain subject to their applicable license. Model: [Howard 0.6B](https://huggingface.co/aungzaythant/Howard-0.6B).

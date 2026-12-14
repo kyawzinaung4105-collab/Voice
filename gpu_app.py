@@ -98,43 +98,43 @@ def cleanup_upload(path: Path) -> None:
 def generate(chunks: list[str], reference_audio: FileData, reference_text: str) -> FileData:
     """Create speech using an uploaded reference voice and its transcript."""
     if not isinstance(chunks, list) or not 1 <= len(chunks) <= MAX_CHUNKS:
-        raise gr.Error("ဖတ်စေလိုသော စာသားကို ထည့်ပါ။")
+        raise gr.Error("Enter the text you want spoken.")
     if any(not isinstance(chunk, str) for chunk in chunks):
-        raise gr.Error("စာသားပုံစံ မမှန်ပါ။")
+        raise gr.Error("Text must be valid strings.")
     chunks = [chunk.strip() for chunk in chunks]
     if not all(chunks):
-        raise gr.Error("စာသားအပိုင်းတိုင်းကို ဖြည့်ပါ။")
+        raise gr.Error("Please fill in every text section.")
     if sum(map(len, chunks)) > MAX_CHARACTERS:
-        raise gr.Error(f"စာလုံးရေ {MAX_CHARACTERS} ထက် မကျော်ရပါ။")
+        raise gr.Error(f"Enter {MAX_CHARACTERS} characters or fewer.")
     if any(len(chunk) > MAX_CHUNK_CHARACTERS for chunk in chunks):
-        raise gr.Error(f"စာသားတစ်ပိုင်းလျှင် {MAX_CHUNK_CHARACTERS} လုံးထက် မကျော်ရပါ။")
+        raise gr.Error(f"Split text into sections of {MAX_CHUNK_CHARACTERS} characters or fewer.")
     if any("\x00" in chunk or any(0xD800 <= ord(char) <= 0xDFFF for char in chunk) for chunk in chunks):
-        raise gr.Error("မမှန်ကန်သော အက္ခရာ ပါဝင်နေပါသည်။")
+        raise gr.Error("Text contains invalid Unicode characters.")
     if not isinstance(reference_text, str) or not reference_text.strip():
-        raise gr.Error("အသံနမူနာထဲတွင် ပြောထားသော စာသားကို ရေးထည့်ပါ။")
+        raise gr.Error("Enter the exact words spoken in the voice recording.")
     if len(reference_text.strip()) > 1000:
-        raise gr.Error("အသံနမူနာ၏ စာသားသည် စာလုံးရေ ၁၀၀၀ ထက် မကျော်ရပါ။")
+        raise gr.Error("The reference transcript must be 1,000 characters or fewer.")
     if not isinstance(reference_audio, FileData) or not reference_audio.path:
-        raise gr.Error("ကိုယ့်အသံ WAV ဖိုင်ကို ရွေးတင်ပါ။")
+        raise gr.Error("Upload a WAV recording of your voice.")
 
     audio_path = Path(reference_audio.path)
     try:
         if audio_path.suffix.lower() != ".wav":
-            raise gr.Error("WAV အသံဖိုင်ကိုသာ တင်ပေးပါ။")
+            raise gr.Error("Only WAV audio files are accepted.")
         if not audio_path.is_file() or audio_path.stat().st_size > MAX_REFERENCE_BYTES:
-            raise gr.Error("အသံဖိုင် မရှိပါ သို့မဟုတ် ၁၅ မီဂါဘိုက်ထက် ကြီးနေပါသည်။")
+            raise gr.Error("The audio file is missing or exceeds 15 MB.")
         try:
             info = sf.info(str(audio_path))
         except Exception as exc:
-            raise gr.Error("WAV ဖိုင်ကို ဖတ်မရပါ။ ဖိုင်ကို ပြန်စစ်ပါ။") from exc
+            raise gr.Error("Could not read the WAV file. Please check the file.") from exc
         if info.duration < 2 or info.duration > MAX_REFERENCE_SECONDS:
-            raise gr.Error("အသံနမူနာသည် ၂ စက္ကန့်မှ ၃၀ စက္ကန့်အတွင်း ဖြစ်ရပါမည်။")
+            raise gr.Error("The voice recording must be between 2 and 30 seconds long.")
 
         wavs, sample_rate = generate_on_gpu(chunks, str(audio_path), reference_text.strip())
         if sample_rate != SAMPLE_RATE or len(wavs) != len(chunks):
-            raise gr.Error("အသံဖန်တီးမှု မအောင်မြင်ပါ။ ထပ်စမ်းကြည့်ပါ။")
+            raise gr.Error("Speech generation failed. Please try again.")
         if any(wav.ndim != 1 or not wav.size or not np.isfinite(wav).all() for wav in wavs):
-            raise gr.Error("အသံဖန်တီးမှု မအောင်မြင်ပါ။ ထပ်စမ်းကြည့်ပါ။")
+            raise gr.Error("Speech generation failed. Please try again.")
 
         pause = np.zeros(SAMPLE_RATE // 6, dtype=np.float32)
         clips = [wavs[0]]

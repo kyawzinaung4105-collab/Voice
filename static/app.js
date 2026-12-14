@@ -72,17 +72,17 @@ async function generateSpeech(chunks, referenceAudio, referenceText) {
   });
   for await (const message of job) {
     if (message.type === "status" && message.stage === "error") {
-      throw new Error(message.message || "အသံဖန်တီးမရပါ။ ထပ်စမ်းကြည့်ပါ။");
+      throw new Error(message.message || "Speech generation failed. Please try again.");
     }
     if (message.type === "status" && message.stage === "generating") {
-      showStatus("အသံဖန်တီးနေပါတယ်…");
+      showStatus("Generating speech…");
     }
     if (message.type === "data") {
       const file = message.data[0];
       if (!file?.url) break;
       const url = new URL(file.url, location.origin);
       const response = await fetch(url.pathname + url.search, { cache: "no-store" });
-      if (!response.ok) throw new Error("အသံဖိုင်ကို ဖွင့်မရပါ။ ထပ်စမ်းကြည့်ပါ။");
+      if (!response.ok) throw new Error("Could not load the audio file. Please try again.");
       const wav = await response.arrayBuffer();
       const header = new DataView(wav);
       if (header.byteLength > 44 && header.getUint32(0) === 0x52494646 && header.getUint32(8) === 0x57415645) {
@@ -91,7 +91,7 @@ async function generateSpeech(chunks, referenceAudio, referenceText) {
       break;
     }
   }
-  throw new Error("အသံဖိုင် မရရှိပါ။ ထပ်စမ်းကြည့်ပါ။");
+  throw new Error("No audio was received. Please try again.");
 }
 
 input.addEventListener("input", onInputChange);
@@ -118,19 +118,19 @@ form.addEventListener("submit", async (event) => {
   const referenceAudio = referenceAudioInput.files?.[0];
   const referenceText = referenceTextInput.value.trim();
   if (!referenceAudio) {
-    showStatus("ကိုယ့်အသံ WAV ဖိုင်ကို ရွေးပေးပါ။", true);
+    showStatus("Select a WAV recording of your voice.", true);
     return;
   }
   if (!referenceAudio.name.toLowerCase().endsWith(".wav")) {
-    showStatus("WAV အသံဖိုင်ကို ရွေးပေးပါ။", true);
+    showStatus("Please select a WAV audio file.", true);
     return;
   }
   if (referenceAudio.size > 15 * 1024 * 1024) {
-    showStatus("အသံဖိုင်အရွယ်အစား ၁၅ မီဂါဘိုက်ထက် မကြီးရပါ။", true);
+    showStatus("The audio file must be smaller than 15 MB.", true);
     return;
   }
   if (!referenceText) {
-    showStatus("အသံဖိုင်ထဲမှာ ပြောထားတဲ့ စာသားကို ရေးပေးပါ။", true);
+    showStatus("Enter the exact words spoken in the recording.", true);
     return;
   }
 
@@ -138,7 +138,7 @@ form.addEventListener("submit", async (event) => {
   updateControls();
   clearAudio();
   voicePreview.pause();
-  showStatus("အသံဖိုင်ကို တင်နေပါတယ်…");
+  showStatus("Uploading your recording…");
 
   try {
     const chunks = splitPassage(input.value.trim(), maxChunkCharacters).map((chunk) => chunk.trim()).filter(Boolean);
@@ -147,9 +147,9 @@ form.addEventListener("submit", async (event) => {
     audio.src = audioUrl;
     download.href = audioUrl;
     result.hidden = false;
-    showStatus("အသံဖိုင် အသင့်ဖြစ်ပါပြီ။");
+    showStatus("Your audio is ready.");
   } catch (error) {
-    showStatus(error instanceof TypeError ? "ဆာဗာကို ဆက်သွယ်မရပါ။ ထပ်ကြိုးစားပါ။" : error.message, true);
+    showStatus(error instanceof TypeError ? "Could not reach the server. Please try again." : error.message, true);
   } finally {
     busy = false;
     updateControls();
