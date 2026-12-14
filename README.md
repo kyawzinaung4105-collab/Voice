@@ -28,6 +28,21 @@ python gpu_app.py
 
 On first launch, the Howard model is downloaded from Hugging Face.
 
+## Quick run in Google Colab
+
+1. Open [Google Colab](https://colab.research.google.com/) and create a new notebook.
+2. Select **Runtime → Change runtime type → T4 GPU** (or another available GPU).
+3. Run the following in a notebook cell:
+
+```bash
+!git clone https://github.com/kyawzinaung4105-collab/Voice.git
+%cd Voice
+!pip install -r requirements.txt
+!python gpu_app.py
+```
+
+4. When the server starts, open the `gradio.live` link printed in the output. Leave the notebook running while using the app. Colab sessions and free GPU availability are temporary and subject to Google's limits.
+
 ## Uploading a voice reference
 
 - WAV files only; use a clear recording between 2 and 30 seconds.

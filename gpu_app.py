@@ -39,10 +39,11 @@ model_path = snapshot_download(
         "vocab.json",
     ],
 )
+model_dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
 model = Qwen3TTSModel.from_pretrained(
     model_path,
     device_map="cuda",
-    dtype=torch.bfloat16,
+    dtype=model_dtype,
     attn_implementation="sdpa",
 )
 
@@ -157,4 +158,8 @@ def generate(chunks: list[str], reference_audio: FileData, reference_text: str) 
 
 
 if __name__ == "__main__":
-    demo.launch(server_name="0.0.0.0", ssr_mode=False)
+    demo.launch(
+        server_name="0.0.0.0",
+        ssr_mode=False,
+        share=os.environ.get("COLAB_RELEASE_TAG") is not None,
+    )
