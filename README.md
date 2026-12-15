@@ -14,6 +14,8 @@ models:
 
 Voice uses Howard 0.6B to read Burmese text, including Burmese-English mixed text. Upload a WAV recording of your own voice, enter the text you want spoken, and download the generated WAV. The app uses Qwen's x-vector-only cloning mode, so it does not ask for a transcript of the uploaded recording; voice similarity may be lower than transcript-assisted cloning.
 
+The text input supports up to 3,000 characters. Longer passages may take more time to generate and require more GPU memory.
+
 ## Run locally
 
 Python 3.12 and an NVIDIA GPU with CUDA are required. The app runs directly on a CUDA GPU outside Hugging Face Spaces, and uses Hugging Face ZeroGPU only when deployed as a Space. It will not run as-is on a CPU-only computer.
