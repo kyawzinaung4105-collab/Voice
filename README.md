@@ -30,6 +30,8 @@ On first launch, the Howard model is downloaded from Hugging Face.
 
 ## Quick run in Google Colab
 
+Open the prepared notebook directly in Colab: [Voice Burmese TTS](https://colab.research.google.com/github/kyawzinaung4105-collab/Voice/blob/main/Voice_Colab.ipynb).
+
 1. Open [Google Colab](https://colab.research.google.com/) and create a new notebook.
 2. Select **Runtime → Change runtime type → T4 GPU** (or another available GPU).
 3. Run the following in a notebook cell. This downloads the repository and model, installs dependencies, and starts the app:
