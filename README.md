@@ -12,11 +12,11 @@ models:
 
 # Voice — Burmese Text-to-Speech
 
-Voice uses Howard 0.6B to read Burmese text, including Burmese-English mixed text. Upload a WAV recording of your own voice and provide the exact words spoken in that recording. The app then reads your text in a voice based on that reference and returns a WAV file.
+Voice uses Howard 0.6B to read Burmese text, including Burmese-English mixed text. Upload a WAV recording of your own voice, enter the text you want spoken, and download the generated WAV. The app uses Qwen's x-vector-only cloning mode, so it does not ask for a transcript of the uploaded recording; voice similarity may be lower than transcript-assisted cloning.
 
 ## Run locally
 
-Python 3.12 and an NVIDIA GPU with CUDA are required. The current app uses `device_map="cuda"` and Hugging Face ZeroGPU through `spaces.GPU`, so it will not run as-is on a CPU-only computer.
+Python 3.12 and an NVIDIA GPU with CUDA are required. The app runs directly on a CUDA GPU outside Hugging Face Spaces, and uses Hugging Face ZeroGPU only when deployed as a Space. It will not run as-is on a CPU-only computer.
 
 ```bash
 python -m venv .venv
@@ -32,7 +32,7 @@ On first launch, the Howard model is downloaded from Hugging Face.
 
 1. Open [Google Colab](https://colab.research.google.com/) and create a new notebook.
 2. Select **Runtime → Change runtime type → T4 GPU** (or another available GPU).
-3. Run the following in a notebook cell:
+3. Run the following in a notebook cell. This downloads the repository and model, installs dependencies, and starts the app:
 
 ```bash
 !git clone https://github.com/kyawzinaung4105-collab/Voice.git
@@ -41,12 +41,12 @@ On first launch, the Howard model is downloaded from Hugging Face.
 !python gpu_app.py
 ```
 
-4. When the server starts, open the `gradio.live` link printed in the output. Leave the notebook running while using the app. Colab sessions and free GPU availability are temporary and subject to Google's limits.
+4. When the server starts, open the `gradio.live` link printed in the output. Leave the notebook running while using the app. Running in Colab avoids this app's Hugging Face ZeroGPU quota, but it does not provide unlimited free GPU use: free Colab access, GPU availability, and session duration are limited and controlled by Google. The notebook must stay running while the app is in use.
 
 ## Uploading a voice reference
 
 - WAV files only; use a clear recording between 2 and 30 seconds.
-- Enter the exact words spoken in the recording. A mismatch can reduce speech quality.
+- No transcript of the uploaded recording is required. The app uses x-vector-only mode; voice similarity may be lower than when a reference transcript is provided.
 - Use your own voice or a voice for which you have explicit permission.
 - Uploaded recordings are used temporarily for synthesis and are removed from Gradio's temporary upload directory when possible. Actual retention also depends on the hosting environment.
 - Disclose that generated speech is AI-generated when listeners could mistake it for a real recording.

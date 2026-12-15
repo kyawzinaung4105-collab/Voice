@@ -57,19 +57,26 @@ async def homepage():
     return FileResponse(STATIC / "index.html")
 
 
-def gpu_duration(chunks, reference_audio_path, reference_text):
+def gpu_duration(chunks, reference_audio_path):
     return min(90, 45 + sum(map(len, chunks)) // 20)
 
 
-@spaces.GPU(duration=gpu_duration)
-def generate_on_gpu(chunks, reference_audio_path, reference_text):
+def gpu_or_local(function):
+    """Use ZeroGPU on Hugging Face Spaces and run directly elsewhere."""
+    if os.environ.get("SPACE_ID"):
+        return spaces.GPU(duration=gpu_duration)(function)
+    return function
+
+
+@gpu_or_local
+def generate_on_gpu(chunks, reference_audio_path):
     reference, reference_rate = sf.read(reference_audio_path, dtype="float32")
     if reference.ndim == 2:
         reference = reference.mean(axis=1)
     prompt = model.create_voice_clone_prompt(
         ref_audio=(reference, reference_rate),
-        ref_text=reference_text.strip(),
-        x_vector_only_mode=False,
+        ref_text=None,
+        x_vector_only_mode=True,
     )
     with torch.inference_mode():
         torch.manual_seed(42)
@@ -96,8 +103,8 @@ def cleanup_upload(path: Path) -> None:
 
 
 @app.api(name="generate", concurrency_limit=1, time_limit=120)
-def generate(chunks: list[str], reference_audio: FileData, reference_text: str) -> FileData:
-    """Create speech using an uploaded reference voice and its transcript."""
+def generate(chunks: list[str], reference_audio: FileData) -> FileData:
+    """Create speech using an uploaded reference voice without a transcript."""
     if not isinstance(chunks, list) or not 1 <= len(chunks) <= MAX_CHUNKS:
         raise gr.Error("Enter the text you want spoken.")
     if any(not isinstance(chunk, str) for chunk in chunks):
@@ -111,14 +118,18 @@ def generate(chunks: list[str], reference_audio: FileData, reference_text: str) 
         raise gr.Error(f"Split text into sections of {MAX_CHUNK_CHARACTERS} characters or fewer.")
     if any("\x00" in chunk or any(0xD800 <= ord(char) <= 0xDFFF for char in chunk) for chunk in chunks):
         raise gr.Error("Text contains invalid Unicode characters.")
-    if not isinstance(reference_text, str) or not reference_text.strip():
-        raise gr.Error("Enter the exact words spoken in the voice recording.")
-    if len(reference_text.strip()) > 1000:
-        raise gr.Error("The reference transcript must be 1,000 characters or fewer.")
-    if not isinstance(reference_audio, FileData) or not reference_audio.path:
+    if isinstance(reference_audio, FileData):
+        uploaded_path = reference_audio.path
+    elif isinstance(reference_audio, dict):
+        uploaded_path = reference_audio.get("path")
+    elif isinstance(reference_audio, (str, os.PathLike)):
+        uploaded_path = os.fspath(reference_audio)
+    else:
+        uploaded_path = getattr(reference_audio, "path", None)
+    if not uploaded_path:
         raise gr.Error("Upload a WAV recording of your voice.")
 
-    audio_path = Path(reference_audio.path)
+    audio_path = Path(uploaded_path)
     try:
         if audio_path.suffix.lower() != ".wav":
             raise gr.Error("Only WAV audio files are accepted.")
@@ -131,7 +142,7 @@ def generate(chunks: list[str], reference_audio: FileData, reference_text: str) 
         if info.duration < 2 or info.duration > MAX_REFERENCE_SECONDS:
             raise gr.Error("The voice recording must be between 2 and 30 seconds long.")
 
-        wavs, sample_rate = generate_on_gpu(chunks, str(audio_path), reference_text.strip())
+        wavs, sample_rate = generate_on_gpu(chunks, str(audio_path))
         if sample_rate != SAMPLE_RATE or len(wavs) != len(chunks):
             raise gr.Error("Speech generation failed. Please try again.")
         if any(wav.ndim != 1 or not wav.size or not np.isfinite(wav).all() for wav in wavs):
