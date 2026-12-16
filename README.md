@@ -47,6 +47,10 @@ Open the prepared notebook directly in Colab: [Voice Burmese TTS](https://colab.
 
 4. When the server starts, open the `gradio.live` link printed in the output. Leave the notebook running while using the app. Running in Colab avoids this app's Hugging Face ZeroGPU quota, but it does not provide unlimited free GPU use: free Colab access, GPU availability, and session duration are limited and controlled by Google. The notebook must stay running while the app is in use.
 
+## Run in Kaggle as a backup
+
+If Colab cannot provide a GPU, use the prepared [Kaggle notebook](https://github.com/kyawzinaung4105-collab/Voice/blob/main/Voice_Kaggle.ipynb). Import or upload the notebook into Kaggle, turn **Internet** on, select **Accelerator → GPU**, and run its cells from top to bottom. It clones this repository, installs the pinned dependencies, checks that the GPU is visible, and starts the same app with a temporary `gradio.live` link. Kaggle GPU capacity and usage are limited; sessions can queue or stop, and the link works only while that session is running. Anyone who gets the link may be able to use it while the session is active, so share it only with trusted people and stop the runtime when finished. Use only one GPU runtime at a time; the two providers have separate limits and will not automatically switch over.
+
 ## Uploading a voice reference
 
 - WAV files only; use a clear recording between 2 and 30 seconds.

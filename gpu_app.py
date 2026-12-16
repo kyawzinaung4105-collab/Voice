@@ -172,5 +172,8 @@ if __name__ == "__main__":
     demo.launch(
         server_name="0.0.0.0",
         ssr_mode=False,
-        share=os.environ.get("COLAB_RELEASE_TAG") is not None,
+        share=(
+            os.environ.get("COLAB_RELEASE_TAG") is not None
+            or os.environ.get("GRADIO_SHARE", "").strip().lower() in {"1", "true", "yes"}
+        ),
     )
