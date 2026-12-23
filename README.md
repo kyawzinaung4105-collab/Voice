@@ -14,7 +14,7 @@ models:
 
 Voice uses Howard 0.6B to read Burmese text, including Burmese-English mixed text. Upload a WAV recording of your own voice, enter the text you want spoken, and download the generated WAV. The app uses Qwen's x-vector-only cloning mode, so it does not ask for a transcript of the uploaded recording; voice similarity may be lower than transcript-assisted cloning.
 
-The text input supports up to 3,000 characters. Longer passages may take more time to generate and require more GPU memory.
+The text input supports up to 5,000 characters. The app splits passages into short sections, synthesizes them one at a time to reduce peak GPU memory use, and joins the audio into one WAV file. Longer passages take more time to generate.
 
 ## Run locally
 
@@ -45,7 +45,7 @@ Open the prepared notebook directly in Colab: [Voice Burmese TTS](https://colab.
 !python gpu_app.py
 ```
 
-4. When the server starts, open the `gradio.live` link printed in the output. Leave the notebook running while using the app. Running in Colab avoids this app's Hugging Face ZeroGPU quota, but it does not provide unlimited free GPU use: free Colab access, GPU availability, and session duration are limited and controlled by Google. The notebook must stay running while the app is in use.
+4. When the server starts, open the `gradio.live` link printed in the output. Leave the notebook running while using the app. The app accepts up to 5,000 characters and synthesizes sections sequentially before joining them into one WAV file. Running in Colab avoids this app's Hugging Face ZeroGPU quota, but it does not provide unlimited free GPU use: free Colab access, GPU availability, and session duration are limited and controlled by Google. The notebook must stay running while the app is in use.
 
 ## Run in Kaggle as a backup
 

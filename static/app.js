@@ -1,7 +1,7 @@
 import { Client } from "./vendor/gradio/browser.js";
 import { splitPassage } from "./passage.js";
 
-const maxCharacters = 3000;
+const maxCharacters = 5000;
 const maxChunkCharacters = 140;
 const form = document.querySelector("#speech-form");
 const input = document.querySelector("#speech-text");

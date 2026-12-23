@@ -1,3 +1,4 @@
+import gc
 import os
 import tempfile
 from pathlib import Path
@@ -17,7 +18,7 @@ ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
 MODEL_ID = "aungzaythant/Howard-0.6B"
 MODEL_REVISION = "e599d7f8fd1744dba6f2eb6a3a4a35bf4009620e"
-MAX_CHARACTERS = 3000
+MAX_CHARACTERS = 5000
 MAX_CHUNK_CHARACTERS = 140
 MAX_CHUNKS = 64
 MAX_REFERENCE_BYTES = 15 * 1024 * 1024
@@ -78,18 +79,31 @@ def generate_on_gpu(chunks, reference_audio_path):
         ref_text=None,
         x_vector_only_mode=True,
     )
+    wavs = []
+    sample_rate = None
     with torch.inference_mode():
         torch.manual_seed(42)
-        return model.generate_voice_clone(
-            text=chunks,
-            language="Auto",
-            voice_clone_prompt=prompt,
-            non_streaming_mode=True,
-            max_new_tokens=340,
-            temperature=0.65,
-            top_p=0.90,
-            subtalker_temperature=0.15,
-        )
+        for chunk in chunks:
+            chunk_wavs, chunk_sample_rate = model.generate_voice_clone(
+                text=[chunk],
+                language="Auto",
+                voice_clone_prompt=prompt,
+                non_streaming_mode=True,
+                max_new_tokens=340,
+                temperature=0.65,
+                top_p=0.90,
+                subtalker_temperature=0.15,
+            )
+            if len(chunk_wavs) != 1:
+                raise RuntimeError("Expected one audio result for one text chunk.")
+            if sample_rate is not None and chunk_sample_rate != sample_rate:
+                raise RuntimeError("Speech chunks returned inconsistent sample rates.")
+            sample_rate = chunk_sample_rate
+            wavs.append(np.asarray(chunk_wavs[0], dtype=np.float32).copy())
+            del chunk_wavs
+            gc.collect()
+            torch.cuda.empty_cache()
+    return wavs, sample_rate
 
 
 def cleanup_upload(path: Path) -> None:
@@ -102,7 +116,7 @@ def cleanup_upload(path: Path) -> None:
         pass
 
 
-@app.api(name="generate", concurrency_limit=1, time_limit=120)
+@app.api(name="generate", concurrency_limit=1, time_limit=900)
 def generate(chunks: list[str], reference_audio: FileData) -> FileData:
     """Create speech using an uploaded reference voice without a transcript."""
     if not isinstance(chunks, list) or not 1 <= len(chunks) <= MAX_CHUNKS:
